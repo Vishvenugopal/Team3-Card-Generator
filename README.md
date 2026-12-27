@@ -1,15 +1,15 @@
-# Online Blueprint/Puzzle Card Generator Tool for Team3
+# Blueprint/Puzzle Card Generator Tool for Team3
 <img src="GitHubScreenshots/SiteScreenshot.png" alt="Site Screenshot" width="500">
 
 
-### Online Website Link: (in progress, coming soon)
+### Online Website Link: [https://vishvenugopal.github.io/Team-3-Puzzle-Generator/](https://vishvenugopal.github.io/Team-3-Puzzle-Generator/)
 
 ## About 
-I created an online tool for generating new cards for the board game Team3. I found that the original board game only came with a few cards, mainly for the 3v3 gamemode which I play the most, so I made this tool to easily generate them!
+This is a simple tool for generating new cards for the board game Team3. I found that the original board game only came with a few cards, mainly for the 3v3 gamemode which I play the most, so I made this tool to easily generate them! 
 
 I'm planning to add more modes, such as the main 3 player mode (it's currently for the 3v3 mode), and other special modes from the board games.
 
-On the website, you can choose the card difficulties (1-3 stars). Difficulties can be mixed and matched.
+The tool makes sure all blueprints/puzzles are physically plausible to complete.
 
 The board game is published by Brain Games and designed by Alex Cutler and Matt Fantastic. This tool is free to use and unofficial. 
 
