@@ -1,5 +1,5 @@
 # Blueprint/Puzzle Card Generator Tool for Team3
-<img src="GitHubScreenshots/SiteScreenshot.png" alt="Site Screenshot" width="500">
+<img src="GitHubScreenshots/SiteScreenshotPuzzle.png" alt="Site Screenshot" width="500">
 
 
 ### Online Website Link: [https://vishvenugopal.github.io/Team-3-Puzzle-Generator/](https://vishvenugopal.github.io/Team-3-Puzzle-Generator/)
