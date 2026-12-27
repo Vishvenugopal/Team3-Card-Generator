@@ -166,67 +166,55 @@ function computeHorizontalStopOffset(cornersM, cornersT, dir) {
 }
 
 /**
- * Extract smart designer X-anchors on an existing assembly `placed`:
- * - all outline vertex Xs (same-parity crisp grid alignment)
- * - midpoints of horizontal top edges & symmetric peak pairs (straddle / bridge alignment)
- * - bounding-box center & piece CoM Xs
+ * Strictly align candidate X-anchors to exact lattice vertices ONLY
+ * (never CoM or midpoints — fixes the subtle grid-misalignment gap bug!).
  */
-function getAssemblyXAnchors(placed, newOrient) {
+function getAssemblyXAnchors(placed, newOrient, orientMode) {
   const anchors = [];
   const newProto = buildPlacedPiece({ ...newOrient, x: 0, y: 0 });
-  const newDiag = isDiagAngle(newOrient.angleDeg);
+  const latticeStep = orientMode === 'diag' ? Math.SQRT1_2 : 1.0;
 
-  // Key reference X points on newProto: outline vertices + local bbox center + CoM + top/bottom edge midpoints
+  // Reference: ONLY outline vertices of newProto
   const refXs = new Set();
-  refXs.add(0); // CoM
-  refXs.add((newProto.bbox.minX + newProto.bbox.maxX) * 0.5);
   for (const v of newProto.outline) {
-    refXs.add(Math.round(v[0] * 1000) / 1000);
-  }
-  // Inner concave corner vertices / notch centers:
-  for (const e of newProto.edges) {
-    if (Math.abs(e.dy) < 0.02 || Math.abs(Math.abs(e.dx) - Math.abs(e.dy)) < 0.02) {
-      refXs.add(Math.round(((e.a[0] + e.b[0]) * 0.5) * 1000) / 1000);
-    }
+    refXs.add(Math.round(v[0] * 10000) / 10000);
   }
 
-  // Target X points on existing structure
+  // Targets: ONLY outline vertices of placed pieces
   const targetXs = new Set();
   let sMinX = Infinity,
     sMaxX = -Infinity;
   for (const p of placed) {
     if (p.bbox.minX < sMinX) sMinX = p.bbox.minX;
     if (p.bbox.maxX > sMaxX) sMaxX = p.bbox.maxX;
-    targetXs.add(p.x);
-    targetXs.add((p.bbox.minX + p.bbox.maxX) * 0.5);
     for (const v of p.outline) {
       targetXs.add(v[0]);
     }
-    for (const e of p.edges) {
-      // Top horizontal edges or 45-deg edges
-      if (e.normal[1] > 0.4) {
-        targetXs.add((e.a[0] + e.b[0]) * 0.5);
-      }
-    }
   }
-  targetXs.add((sMinX + sMaxX) * 0.5);
 
+  const originX = placed[0].bbox.minX;
   const refArr = Array.from(refXs);
   const tgtArr = Array.from(targetXs);
 
-  // Deduplicate candidate world X translations for newProto
-  const seenTx = new Set();
+  // Deduplicate candidate world X translations strictly on latticeStep multiples from originX
+  const seenStep = new Set();
   for (const txTarget of tgtArr) {
     for (const rxRef of refArr) {
-      const tx = txTarget - rxRef;
-      const key = Math.round(tx * 200);
-      if (seenTx.has(key)) continue;
-      seenTx.add(key);
+      const rawTx = txTarget - rxRef;
+      const candMinX = rawTx + newProto.bbox.minX;
+      const stepsFromOrigin = Math.round((candMinX - originX) / latticeStep);
+      const snappedMinX = originX + stepsFromOrigin * latticeStep;
+      // Reject if raw alignment was not already on-lattice
+      if (Math.abs(candMinX - snappedMinX) > 1e-2) continue;
+
+      const tx = snappedMinX - newProto.bbox.minX;
+      if (seenStep.has(stepsFromOrigin)) continue;
+      seenStep.add(stepsFromOrigin);
 
       // Keep within reasonable horizontal envelope around placed
       if (tx + newProto.bbox.maxX < sMinX - 0.5) continue;
       if (tx + newProto.bbox.minX > sMaxX + 0.5) continue;
-      anchors.push({ tx, newProto, newDiag });
+      anchors.push({ tx, newProto });
     }
   }
 
@@ -235,44 +223,73 @@ function getAssemblyXAnchors(placed, newOrient) {
 
 /**
  * Generate candidate next placements of `pieceId` onto `placed` (either dropping from above
- * or placing on floor & sliding/bridging).
+ * or placing on floor & sliding), strictly aligned to the puzzle's lattice.
  */
-function generateNextPlacements(placed, pieceId, orientMode, maxCandidates = 28) {
+function generateNextPlacements(placed, pieceId, orientMode, maxCandidates = 36) {
   const orientations = shuffle(getPieceOrientations(pieceId, orientMode));
   const results = [];
   const topY = placed.reduce((m, p) => Math.max(m, p.bbox.maxY), 0);
+  const latticeStep = orientMode === 'diag' ? Math.SQRT1_2 : 1.0;
 
   for (const orient of orientations) {
-    const anchors = getAssemblyXAnchors(placed, orient);
-    const sampleLimit = Math.min(anchors.length, 16);
+    const anchors = getAssemblyXAnchors(placed, orient, orientMode);
+    const sampleLimit = Math.min(anchors.length, 20);
 
     for (let i = 0; i < sampleLimit; i++) {
       const { tx, newProto } = anchors[i];
       // Drop from above structure
       const lifted = translatePiece(newProto, tx, topY + 2 - newProto.bbox.minY);
-      const landed = findDropHeight(lifted, placed);
-      if (landed) {
-        results.push(landed);
+      const rawLanded = findDropHeight(lifted, placed);
+      if (rawLanded) {
+        // Snap minY cleanly onto lattice multiple from y = 0
+        const ySteps = Math.round(rawLanded.bbox.minY / latticeStep);
+        const targetMinY = ySteps * latticeStep;
+        if (Math.abs(rawLanded.bbox.minY - targetMinY) < 0.015) {
+          const snapped = translatePiece(rawLanded, 0, targetMinY - rawLanded.bbox.minY);
+          const overlaps = placed.some((sp) => piecesOverlap(snapped, sp, 2e-3));
+          if (!overlaps) {
+            results.push(snapped);
+          }
+        } else {
+          results.push(rawLanded);
+        }
       }
 
       if (results.length >= maxCandidates) break;
     }
 
-    // Also try floor-sliding to lean against or buttress existing pieces (for bridges & leaning)
+    // Also try floor-sliding to lean/buttress existing pieces, keeping exact lattice alignment
     if (results.length < maxCandidates) {
-      const floorStartLeft = placeOnFloor(
-        orient,
-        placed[0].bbox.minX - 4
-      );
+      const originX = placed[0].bbox.minX;
+      const floorStartLeft = placeOnFloor(orient, placed[0].bbox.minX - 5);
       const slidRight = slideOnFloorToward(floorStartLeft, placed, 1);
-      if (slidRight) results.push(slidRight);
+      if (slidRight) {
+        const steps = Math.round((slidRight.bbox.minX - originX) / latticeStep);
+        if (Math.abs(slidRight.bbox.minX - (originX + steps * latticeStep)) < 0.015) {
+          results.push(
+            translatePiece(
+              slidRight,
+              originX + steps * latticeStep - slidRight.bbox.minX,
+              -slidRight.bbox.minY
+            )
+          );
+        }
+      }
 
-      const floorStartRight = placeOnFloor(
-        orient,
-        placed[placed.length - 1].bbox.maxX + 4
-      );
+      const floorStartRight = placeOnFloor(orient, placed[placed.length - 1].bbox.maxX + 5);
       const slidLeft = slideOnFloorToward(floorStartRight, placed, -1);
-      if (slidLeft) results.push(slidLeft);
+      if (slidLeft) {
+        const steps = Math.round((slidLeft.bbox.minX - originX) / latticeStep);
+        if (Math.abs(slidLeft.bbox.minX - (originX + steps * latticeStep)) < 0.015) {
+          results.push(
+            translatePiece(
+              slidLeft,
+              originX + steps * latticeStep - slidLeft.bbox.minX,
+              -slidLeft.bbox.minY
+            )
+          );
+        }
+      }
     }
 
     if (results.length >= maxCandidates) break;
@@ -281,22 +298,36 @@ function generateNextPlacements(placed, pieceId, orientMode, maxCandidates = 28)
   return results;
 }
 
+function getStabilityOptions(difficulty, extra = {}) {
+  const comMargin = difficulty === 1 ? 0.05 : difficulty === 2 ? 0.035 : 0.025;
+  const pieceMargin = difficulty === 1 ? 0.04 : difficulty === 2 ? 0.0 : -0.02;
+  return {
+    muFloor: 0.3,
+    muBlock: 0.25,
+    comMargin,
+    pieceMargin,
+    baseMargin: 0.12,
+    ...extra,
+  };
+}
+
 /**
  * Try creating a twin-pillar base on the floor on the exact ortho or 45-deg lattice for bridges/arches!
  */
-function tryCreateBridgeBase(piecesOrder, orientMode, comMargin) {
+function tryCreateBridgeBase(piecesOrder, orientMode, difficulty) {
   const idA = piecesOrder[0];
   const idB = piecesOrder[1];
   const orientsA = shuffle(getPieceOrientations(idA, orientMode));
   const orientsB = shuffle(getPieceOrientations(idB, orientMode));
   const gaps =
     orientMode === 'diag'
-      ? [0, Math.SQRT1_2, Math.SQRT2, 3 * Math.SQRT1_2]
+      ? [0, Math.SQRT1_2, Math.SQRT2]
       : [0, 1.0, 2.0];
+  const stabOpts = getStabilityOptions(difficulty);
 
   for (const oA of orientsA.slice(0, 6)) {
     const pA = placeOnFloor(oA, 0);
-    if (!evaluateStructureStability([pA], { comMargin }).stable) continue;
+    if (!evaluateStructureStability([pA], stabOpts).stable) continue;
 
     for (const oB of orientsB.slice(0, 6)) {
       for (const gap of gaps) {
@@ -306,7 +337,7 @@ function tryCreateBridgeBase(piecesOrder, orientMode, comMargin) {
           pA.bbox.maxX + gap - pB0.bbox.minX,
           -pB0.bbox.minY
         );
-        if (evaluateStructureStability([pA, pB], { comMargin }).stable) {
+        if (evaluateStructureStability([pA, pB], stabOpts).stable) {
           return [pA, pB];
         }
       }
@@ -376,20 +407,28 @@ function scoreDesignQuality(pieces, contacts, difficulty) {
   score += bridgePieces * 8.5;
   score += elevatedPieces * 3.8;
 
-  // 2. Reward compact, well-proportioned silhouette (not flat pancake, not spaghetti)
-  if (height >= 2.4 && height <= 7.0) score += 6;
-  if (width >= 2.5 && width <= 6.8) score += 5;
+  // 2. Reward compact OR dramatically tall balanced silhouettes (like real Yellow W cards!)
+  if (height >= 2.4 && height <= 7.8) score += 7;
+  if (height > 7.8) score -= (height - 7.8) * 3.0;
+  if (width >= 2.5 && width <= 6.8) score += 6;
+  if (width < 2.2) score -= (2.2 - width) * 5;
   if (width > 7.5) score -= (width - 7.5) * 4.5;
   if (height < 2.1) score -= (2.1 - height) * 8;
 
-  // Ideal density ~0.38 - 0.74 (interesting pockets/negative space without sprawling)
-  if (density >= 0.38 && density <= 0.74) {
+  // Ideal density ~0.28 - 0.72 (interesting tall towers, arches & pockets!)
+  if (density >= 0.28 && density <= 0.72) {
     score += 7;
   } else {
-    score -= Math.abs(density - 0.55) * 12;
+    score -= Math.abs(density - 0.5) * 10;
   }
 
-  // 3. Penalize too many pieces simply sitting on the floor
+  // 3. Encourage interesting verticality including 1-wide-base sculptures (like Yellow W!)
+  if (floorPieceSet.size === 1 && height <= 8.0) {
+    score += 4.5;
+  }
+  if (pieces.length >= 4 && floorPieceSet.size === 2) {
+    score += 2.5;
+  }
   if (floorPieceSet.size > 2) {
     score -= (floorPieceSet.size - 2) * 6;
   }
@@ -434,13 +473,19 @@ function pickOrientationFamily(difficulty) {
 /**
  * Generate a single candidate puzzle for target piece count, difficulty, and orientation family ('ortho' | 'diag').
  */
-function buildSingleCandidate(difficulty, targetCount, comMargin, orientMode, useBridgeBase) {
+function buildSingleCandidate(difficulty, targetCount, orientMode, useBridgeBase) {
   const piecesOrder = shuffle(PIECE_IDS).slice(0, targetCount);
+  const stepOpts = getStabilityOptions(difficulty);
+  const finalOpts = getStabilityOptions(difficulty, {
+    checkAspect: true,
+    requireWideDiagBase: targetCount >= 4,
+    requireSingleAssembly: true,
+  });
 
   let placed = [];
 
   if (useBridgeBase && targetCount >= 4) {
-    const twinBase = tryCreateBridgeBase(piecesOrder, orientMode, comMargin);
+    const twinBase = tryCreateBridgeBase(piecesOrder, orientMode, difficulty);
     if (twinBase) {
       placed = twinBase;
     }
@@ -451,7 +496,7 @@ function buildSingleCandidate(difficulty, targetCount, comMargin, orientMode, us
     const candidates = shuffle(getPieceOrientations(firstId, orientMode));
     for (const orient of candidates) {
       const p0 = placeOnFloor(orient, 0);
-      if (evaluateStructureStability([p0], { comMargin }).stable) {
+      if (evaluateStructureStability([p0], stepOpts).stable) {
         placed = [p0];
         break;
       }
@@ -462,7 +507,7 @@ function buildSingleCandidate(difficulty, targetCount, comMargin, orientMode, us
         const altId = piecesOrder[swapIdx];
         for (const orient of shuffle(getPieceOrientations(altId, orientMode))) {
           const p0 = placeOnFloor(orient, 0);
-          if (evaluateStructureStability([p0], { comMargin }).stable) {
+          if (evaluateStructureStability([p0], stepOpts).stable) {
             [piecesOrder[0], piecesOrder[swapIdx]] = [piecesOrder[swapIdx], piecesOrder[0]];
             placed = [p0];
             break;
@@ -478,7 +523,7 @@ function buildSingleCandidate(difficulty, targetCount, comMargin, orientMode, us
   // Iteratively add remaining pieces strictly within the SAME orientation family (`orientMode`)
   for (let step = placed.length; step < targetCount; step++) {
     const nextId = piecesOrder[step];
-    const candidates = generateNextPlacements(placed, nextId, orientMode, 32);
+    const candidates = generateNextPlacements(placed, nextId, orientMode, 36);
     let chosen = null;
     let bestStepScore = -Infinity;
 
@@ -486,15 +531,16 @@ function buildSingleCandidate(difficulty, targetCount, comMargin, orientMode, us
       const trial = [...placed, cand];
       const isLast = step === targetCount - 1;
 
-      const evalRes = evaluateStructureStability(trial, {
-        comMargin,
-        requireSingleAssembly: isLast,
-      });
+      const evalRes = evaluateStructureStability(
+        trial,
+        isLast ? finalOpts : stepOpts
+      );
       if (!evalRes.stable) continue;
 
-      let stepScore = evalRes.contacts.totalSharedEdgeLen * 2.4;
-      if (cand.bbox.minY > 0.25) stepScore += 2.8;
-      stepScore += Math.random() * 1.6;
+      let stepScore = evalRes.contacts.totalSharedEdgeLen * 2.5;
+      if (cand.bbox.minY > 0.25) stepScore += 3.6;
+      if (cand.bbox.maxY > 7.8) stepScore -= 3.0;
+      stepScore += Math.random() * 2.6;
 
       if (stepScore > bestStepScore) {
         bestStepScore = stepScore;
@@ -506,11 +552,16 @@ function buildSingleCandidate(difficulty, targetCount, comMargin, orientMode, us
     placed.push(chosen);
   }
 
-  // Final strict verification
-  const finalCheck = evaluateStructureStability(placed, {
-    comMargin,
-    requireSingleAssembly: true,
-  });
+  // Final strict verification (plus confirm every intermediate prefix is stable on its own)
+  for (let k = 0; k < placed.length; k++) {
+    const isLast = k === placed.length - 1;
+    const prefixCheck = evaluateStructureStability(
+      placed.slice(0, k + 1),
+      isLast ? finalOpts : stepOpts
+    );
+    if (!prefixCheck.stable) return null;
+  }
+  const finalCheck = evaluateStructureStability(placed, finalOpts);
   if (!finalCheck.stable) return null;
 
   // Normalize X so structure is centered around x = 0
@@ -544,7 +595,7 @@ function buildSingleCandidate(difficulty, targetCount, comMargin, orientMode, us
 /**
  * Generate a polished human-style TEAM3 puzzle for 1★, 2★, or 3★.
  * Every puzzle is strictly pure regular (orthogonal) OR pure diagonal (45°),
- * and strictly verified for buildability and static stability.
+ * and strictly verified for buildability and static stability at EVERY step.
  */
 export function generatePuzzle(difficulty = 2, recentSignatures = new Set()) {
   const diff = [1, 2, 3].includes(difficulty)
@@ -562,29 +613,29 @@ export function generatePuzzle(difficulty = 2, recentSignatures = new Set()) {
           : 5
         : 5;
 
-  const comMargin = diff === 1 ? 0.14 : diff === 2 ? 0.11 : 0.09;
   const orientMode = pickOrientationFamily(diff);
 
   let bestPuzzle = null;
-  const maxAttempts = 26;
+  const maxAttempts = 36;
 
   for (let i = 0; i < maxAttempts; i++) {
-    const useBridgeBase = diff >= 2 && i % 3 === 1;
-    const cand = buildSingleCandidate(diff, targetCount, comMargin, orientMode, useBridgeBase);
+    // Mix single-wide-base dramatic towers (like real Yellow W cards) and twin-pillar bridges
+    const useBridgeBase = targetCount >= 4 && i % 3 === 1;
+    const cand = buildSingleCandidate(diff, targetCount, orientMode, useBridgeBase);
     if (!cand) continue;
     if (recentSignatures.has(cand.signature)) continue;
 
     if (!bestPuzzle || cand.score > bestPuzzle.score) {
       bestPuzzle = cand;
     }
-    if (i >= 10 && bestPuzzle && bestPuzzle.score >= 22) break;
+    if (i >= 12 && bestPuzzle && bestPuzzle.score >= 22) break;
   }
 
   // Fallback keeping strict stability & orientation purity
   if (!bestPuzzle) {
     const fallbackMode = orientMode === 'diag' ? 'ortho' : 'diag';
-    for (let i = 0; i < 18; i++) {
-      const cand = buildSingleCandidate(diff, targetCount, comMargin, fallbackMode, i % 3 === 1);
+    for (let i = 0; i < 24; i++) {
+      const cand = buildSingleCandidate(diff, targetCount, fallbackMode, i % 2 === 0);
       if (cand && (!bestPuzzle || cand.score > bestPuzzle.score)) {
         bestPuzzle = cand;
       }

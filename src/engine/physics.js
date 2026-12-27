@@ -224,14 +224,56 @@ function isSingleConnectedAssembly(pieces, pairContacts) {
 }
 
 /**
+ * Check that every elevated piece has genuine, balanced upward support
+ * (prevents precarious 1-corner perches and extreme overhangs like leaning diagonal arms).
+ */
+function checkIndividualPieceSupport(pieces, floorPieceSet, pairContacts, pieceMargin) {
+  const n = pieces.length;
+  const upXsByPiece = Array.from({ length: n }, () => []);
+
+  for (const pc of pairContacts) {
+    // normalOnA points into A. If normalOnA[1] > 0.15, B supports A from below.
+    if (pc.normalOnA[1] > 0.15) {
+      upXsByPiece[pc.aIdx].push(pc.pos[0]);
+    }
+    // Opposite normal (-normalOnA) points into B. If -normalOnA[1] > 0.15, A supports B from below.
+    if (-pc.normalOnA[1] > 0.15) {
+      upXsByPiece[pc.bIdx].push(pc.pos[0]);
+    }
+  }
+
+  for (let i = 0; i < n; i++) {
+    if (floorPieceSet.has(i)) continue;
+    const xs = upXsByPiece[i];
+    if (xs.length < 2) return false;
+
+    const minSupX = Math.min(...xs);
+    const maxSupX = Math.max(...xs);
+    const span = maxSupX - minSupX;
+    if (span < 0.55) return false;
+
+    const comX = pieces[i].com[0];
+    if (comX < minSupX + pieceMargin || comX > maxSupX - pieceMargin) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
  * Full physical buildability & stability verification for a candidate structure.
  * Returns { stable, contacts } or { stable: false }.
  */
 export function evaluateStructureStability(pieces, options = {}) {
   const {
-    muFloor = 0.18,
-    muBlock = 0.14,
-    comMargin = 0.1,
+    muFloor = 0.3,
+    muBlock = 0.25,
+    comMargin = 0.03,
+    pieceMargin = 0.0,
+    baseMargin = 0.12,
+    checkAspect = false,
+    requireWideDiagBase = false,
     requireSingleAssembly = false,
   } = options;
 
@@ -248,10 +290,18 @@ export function evaluateStructureStability(pieces, options = {}) {
 
   // Every piece touching the floor must rest on a genuine multi-point / flat base
   // (never balanced on a single sharp corner tip on the table).
+  const floorPieceSet = new Set();
   const floorXsByPiece = Array.from({ length: pieces.length }, () => []);
+  let globalMinFloorX = Infinity;
+  let globalMaxFloorX = -Infinity;
+
   for (const fc of floorContacts) {
+    floorPieceSet.add(fc.pieceIdx);
     floorXsByPiece[fc.pieceIdx].push(fc.pos[0]);
+    if (fc.pos[0] < globalMinFloorX) globalMinFloorX = fc.pos[0];
+    if (fc.pos[0] > globalMaxFloorX) globalMaxFloorX = fc.pos[0];
   }
+
   for (let i = 0; i < pieces.length; i++) {
     const xs = floorXsByPiece[i];
     if (xs.length === 0) continue;
@@ -264,7 +314,46 @@ export function evaluateStructureStability(pieces, options = {}) {
     }
   }
 
-  // Check nominal + left/right CoM margin so puzzle is genuinely buildable by hand
+  // Check overall center of mass stays safely inside the combined floor support span
+  let totalMass = 0;
+  let weightedX = 0;
+  let maxY = 0;
+  for (const p of pieces) {
+    totalMass += p.mass;
+    weightedX += p.com[0] * p.mass;
+    if (p.bbox.maxY > maxY) maxY = p.bbox.maxY;
+  }
+  const totalComX = weightedX / totalMass;
+  const globalFloorSpan = globalMaxFloorX - globalMinFloorX;
+  if (
+    totalComX < globalMinFloorX + baseMargin ||
+    totalComX > globalMaxFloorX - baseMargin
+  ) {
+    return { stable: false, contacts };
+  }
+
+  // Allow dramatic tall real-game diagonal cards (e.g. Yellow W 2.83-wide base supporting ~7.8 tall)
+  // while still preventing extreme narrow 1.41-wide 5-story skyscrapers.
+  if (checkAspect) {
+    const isDiag = pieces.some((p) => p.angleDeg % 90 !== 0);
+    if (isDiag && requireWideDiagBase && globalFloorSpan < 2.2) {
+      return { stable: false, contacts };
+    }
+    const maxAllowedHeight = Math.max(4.6, globalFloorSpan * 2.8 + 1.2);
+    if (maxY > maxAllowedHeight) {
+      return { stable: false, contacts };
+    }
+    if (isDiag && maxY > 8.2) {
+      return { stable: false, contacts };
+    }
+  }
+
+  // Check every elevated piece's own CoM sits solidly inside its upward contact base
+  if (!checkIndividualPieceSupport(pieces, floorPieceSet, pairContacts, pieceMargin)) {
+    return { stable: false, contacts };
+  }
+
+  // Check nominal + left/right CoM margin under realistic plastic friction
   const offsets = comMargin > 0 ? [0, -comMargin, comMargin] : [0];
   for (const dx of offsets) {
     if (!checkEquilibriumWithJitter(pieces, floorContacts, pairContacts, muFloor, muBlock, dx)) {

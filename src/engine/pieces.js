@@ -9,10 +9,10 @@ export const PIECE_DEFS = {
   W: {
     id: 'W',
     name: 'Yellow W',
-    color: '#FFD028',
+    color: '#FFD000',
     gridColor: '#D59F00',
     highlightColor: '#FFE875',
-    strokeColor: '#191B1F',
+    strokeColor: '#F3F3F1',
     cells: [
       [0, 2],
       [0, 1],
@@ -27,10 +27,10 @@ export const PIECE_DEFS = {
   X: {
     id: 'X',
     name: 'Pink Cross',
-    color: '#F3428E',
+    color: '#EB1188',
     gridColor: '#C21D66',
     highlightColor: '#FF84B8',
-    strokeColor: '#191B1F',
+    strokeColor: '#F3F3F1',
     cells: [
       [1, 0],
       [0, 1],
@@ -45,10 +45,10 @@ export const PIECE_DEFS = {
   T: {
     id: 'T',
     name: 'Black T',
-    color: '#2A2D35',
+    color: '#0F1115',
     gridColor: '#4E5463',
     highlightColor: '#444956',
-    strokeColor: '#111317',
+    strokeColor: '#F3F3F1',
     cells: [
       [0, 1],
       [1, 1],
@@ -61,10 +61,10 @@ export const PIECE_DEFS = {
   L: {
     id: 'L',
     name: 'Blue L',
-    color: '#1E8AE8',
+    color: '#0095DA',
     gridColor: '#0F62B3',
     highlightColor: '#5FB4FF',
-    strokeColor: '#191B1F',
+    strokeColor: '#F3F3F1',
     cells: [
       [0, 0],
       [1, 0],
@@ -76,10 +76,10 @@ export const PIECE_DEFS = {
   S: {
     id: 'S',
     name: 'Green S',
-    color: '#43BF38',
+    color: '#1CB417',
     gridColor: '#288F20',
     highlightColor: '#7BE06E',
-    strokeColor: '#191B1F',
+    strokeColor: '#F3F3F1',
     // 2x1 bottom ([0,0],[1,0]), 3x1 stem ([1,0],[1,1],[1,2]), 2x1 top ([1,2],[2,2])
     cells: [
       [0, 0],
