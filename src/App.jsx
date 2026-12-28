@@ -499,7 +499,7 @@ export default function App() {
             </p>
             <div className="info-modal-actions">
               <a
-                href="https://github.com/Vishvenugopal/Team-3-Puzzle-Generator"
+                href="https://github.com/Vishvenugopal/Team3-Card-Generator"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="github-btn"

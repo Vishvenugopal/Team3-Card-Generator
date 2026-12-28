@@ -32,8 +32,8 @@ If you want to edit the code for yourself and don't want to use the online websi
 ### Local Setup
 1. **Clone the repository** (or download and unzip the code):
    ```bash
-   git clone https://github.com/Vishvenugopal/Team-3-Puzzle-Generator.git
-   cd Team-3-Puzzle-Generator
+   git clone https://github.com/Vishvenugopal/Team3-Card-Generator.git
+   cd Team3-Card-Generator
    ```
 2. **Install dependencies**:
    ```bash
