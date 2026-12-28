@@ -7,9 +7,9 @@
 ## About 
 This is a simple tool for generating new cards for the board game Team3. I found that the original board game only came with a few cards, mainly for the 3v3 gamemode which I play the most, so I made this tool to easily generate them! 
 
-I'm planning to add more modes, such as the main 3 player mode, and other special modes from the board games. This current version is just for the 3v3 mode.
+All generated cards are physically balanced so that it's possible to complete. Both diagonal and straight puzzles are generated.
 
-The tool makes sure all blueprints/puzzles are physically plausible to complete.
+I'm planning to add more modes, such as the main 3 player mode, and other special modes from the board games. This current version is just for the 3v3 mode.
 
 The board game is published by Brain Games, designed by Alex Cutler and Matt Fantastic, with art by Reinis Pētersons. This tool is unofficial. 
 

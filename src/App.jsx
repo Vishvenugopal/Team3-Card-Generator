@@ -182,9 +182,9 @@ export default function App() {
     });
   }, []);
 
-  const handleToggleFlip = useCallback(() => {
+  const handleToggleFlip = useCallback((shouldPulse = true) => {
     const next = !flipped;
-    triggerKeyPulse('toggle');
+    if (shouldPulse) triggerKeyPulse('toggle');
     setFlipped(next);
     setLastAction(next ? 'hide' : 'reveal');
     if (!next) {
@@ -399,7 +399,7 @@ export default function App() {
           flipped={flipped}
           animClass={animClass}
           justFlipped={lastAction === 'reveal' || lastAction === 'hide'}
-          onToggleFlip={handleToggleFlip}
+          onToggleFlip={() => handleToggleFlip(false)}
           onAnimEnd={handleCardAnimEnd}
         />
       </main>
@@ -430,7 +430,7 @@ export default function App() {
         <button
           type="button"
           className={`btn-card btn-secondary btn-toggle ${keyPulse === 'toggle' ? 'is-key-pulse' : ''}`}
-          onClick={handleToggleFlip}
+          onClick={() => handleToggleFlip(true)}
         >
           {flipped ? 'Reveal' : 'Hide'}
         </button>
