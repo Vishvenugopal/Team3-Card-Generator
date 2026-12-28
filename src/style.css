@@ -232,6 +232,8 @@ a:focus-visible {
 }
 
 .util-pill-btn {
+  width: 134px;
+  padding: 0 12px;
   clip-path: polygon(3% 11%, 99% 0%, 95% 91%, 0% 100%);
   transform: rotate(0.7deg);
 }
@@ -357,13 +359,15 @@ a:focus-visible {
   color: var(--ink);
 }
 
-.diff-mix {
-  clip-path: polygon(0% 10%, 97% 0%, 100% 94%, 2.5% 98%);
-}
-
-.diff-mix.active {
-  filter: drop-shadow(0 3px 4px rgba(17, 22, 28, 0.22));
-  transform: rotate(-0.4deg);
+.diff-label {
+  color: rgba(255, 255, 255, 0.94);
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-weight: 700;
+  font-size: 0.93rem;
+  line-height: 1;
+  padding: 8px 6px;
+  white-space: nowrap;
+  transform: translateY(3px);
 }
 
 .diff-star {
@@ -380,12 +384,6 @@ a:focus-visible {
 
 .diff-star:active {
   transform: scale(0.95);
-}
-
-.diff-mix .mix-note {
-  font-size: 0.78em;
-  font-weight: 600;
-  opacity: 0.72;
 }
 
 .pill-stars {
@@ -1198,6 +1196,11 @@ a:focus-visible {
     padding: 0 15px;
   }
 
+  .util-pill-btn {
+    width: 138px;
+    padding: 0 12px;
+  }
+
   .info-btn {
     padding-left: 11px;
   }
@@ -1205,7 +1208,7 @@ a:focus-visible {
   .diff-bar {
     width: fit-content;
     max-width: 100%;
-    padding: 10px 20px 10px 12px;
+    padding: 10px 20px 10px 14px;
     gap: 7px;
   }
 
@@ -1215,9 +1218,9 @@ a:focus-visible {
     font-size: 0.88rem;
   }
 
-  .diff-mix {
-    padding: 11px 12px;
-    font-size: 0.86rem;
+  .diff-label {
+    padding: 8px 4px;
+    font-size: 0.88rem;
   }
 
   .diff-star {

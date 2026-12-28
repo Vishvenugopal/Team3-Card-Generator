@@ -2,24 +2,24 @@
 <img src="GitHubScreenshots/SiteScreenshotPuzzle.png" alt="Site Screenshot" width="500">
 
 
-### Online Website Link: [https://vishvenugopal.github.io/Team-3-Puzzle-Generator/](https://vishvenugopal.github.io/Team-3-Puzzle-Generator/)
+### Online Website Link: [https://vishvenugopal.github.io/Team3-Card-Generator/](https://vishvenugopal.github.io/Team3-Card-Generator/)
 
 ## About 
 This is a simple tool for generating new cards for the board game Team3. I found that the original board game only came with a few cards, mainly for the 3v3 gamemode which I play the most, so I made this tool to easily generate them! 
 
-I'm planning to add more modes, such as the main 3 player mode (it's currently for the 3v3 mode), and other special modes from the board games.
+I'm planning to add more modes, such as the main 3 player mode, and other special modes from the board games. This current version is just for the 3v3 mode.
 
 The tool makes sure all blueprints/puzzles are physically plausible to complete.
 
-The board game is published by Brain Games and designed by Alex Cutler and Matt Fantastic. This tool is free to use and unofficial. 
+The board game is published by Brain Games, designed by Alex Cutler and Matt Fantastic, with art by Reinis Pētersons. This tool is unofficial. 
 
 ## Features & Controls
-- **Difficulty Selection**: Choose **Mix (recommended)** for all levels or toggle **1, 2, and 3 stars** individually.
+- **Difficulty Selection**: Toggle **1, 2, and 3 stars** individually (leave all three selected for a mix of all levels).
 - **Edition Theme**: Switch between the **Pink** and **Green** box palettes.
-- **Hide new**: Toggle whether newly generated cards start flipped to the hidden back side (on by default).
+- **Hide new / Reveal new**: Toggle whether newly generated cards start flipped to the hidden back side (**Hide new**, on by default) or face-up (**Reveal new**).
 - **Keyboard Shortcuts**:
-  - `Space` or `→`: Reveal the current card if hidden, or generate a new blueprint if revealed.
-  - `←`: Hide the card first (if just revealed or hidden-by-default), or return to the previous card. Unrevealed skipped cards stay hidden.
+  - `Space` or `→`: Reveal the current card if hidden, or generate a new card if revealed.
+  - `←` or `Ctrl+Z` (`Cmd+Z` on Mac): Hide the card first (if just revealed or hidden-by-default), or return to the previous card. Unrevealed skipped cards stay hidden.
 - **Info**: Explains the tool and the original TEAM3 board game (`Esc` closes the window).
 
 ## Running it yourself

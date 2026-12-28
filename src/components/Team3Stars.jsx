@@ -1,32 +1,23 @@
 import React from 'react';
 
 /**
- * Chunky 5-arm flared asterisk stars matching the official TEAM3 card backs.
- * Uses currentColor so it adapts seamlessly between card backs, fronts, and buttons.
+ * Exact asymmetrical 6-arm asterisk star extracted from official TEAM3 artwork
+ * (with background box removed). Uses currentColor so it adapts seamlessly
+ * between card backs, fronts, difficulty buttons, and inline text.
  */
-const STAR_ANGLES = [-7, 62, 134, 198, 266];
-const STAR_TILTS = [-3, 5, -4];
+const OFFICIAL_STAR_PATH =
+  'm 146.75276,160.93778 1.26,-9.57 19.62,3.72 -6.92,-18.96 14.22,-5.31 -0.99,20.5 13.77,-17.39 10.41,13.05 -22.16,8.97 19.96,10.64 -9.03,11.37 -14.08,-17.09 2.06,25.43 -15,-1.02 c 0.62,-3.61 6.86,-24.59 6.86,-24.59 l -20.86,5.35 z';
 
-function SingleTeam3Star({ size = 24, tilt = 0 }) {
+function SingleTeam3Star({ size = 24 }) {
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 40 40"
+      viewBox="144.8 129.8 54.4 57.5"
       aria-hidden="true"
       className="team3-star-svg"
-      style={{ transform: `rotate(${tilt}deg)` }}
     >
-      <g fill="currentColor">
-        {STAR_ANGLES.map((deg, i) => (
-          <polygon
-            key={i}
-            points="14.5,2.5 25.5,2.5 21.8,20.5 18.2,20.5"
-            transform={`rotate(${deg} 20 20)`}
-          />
-        ))}
-        <circle cx="20" cy="20" r="3.6" />
-      </g>
+      <path d={OFFICIAL_STAR_PATH} fill="currentColor" />
     </svg>
   );
 }
@@ -39,11 +30,7 @@ export default function Team3Stars({ count, size = 24, className = '', ariaHidde
       aria-label={ariaHidden ? undefined : `${count} star difficulty`}
     >
       {Array.from({ length: count }).map((_, i) => (
-        <SingleTeam3Star
-          key={i}
-          size={size}
-          tilt={STAR_TILTS[i % STAR_TILTS.length]}
-        />
+        <SingleTeam3Star key={i} size={size} />
       ))}
     </span>
   );

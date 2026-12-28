@@ -93,9 +93,8 @@ export default function App() {
 
   const currentEntry = deck.history[deck.index];
   const currentPuzzle = currentEntry?.puzzle;
-  const isMixActive = selectedDiffs.length === ALL_DIFFS.length;
   const shouldHideOnBack =
-    !flipped && (lastAction === 'reveal' || (hideByDefault && lastAction !== 'back'));
+    !flipped && (lastAction === 'reveal' || hideByDefault);
   const canGoBack = deck.index > 0 || shouldHideOnBack;
 
   useEffect(() => {
@@ -194,8 +193,8 @@ export default function App() {
     if (currentPuzzle) {
       setStatusMessage(
         next
-          ? `${currentPuzzle.difficulty}-star blueprint hidden.`
-          : `Revealed ${currentPuzzle.difficulty}-star ${currentPuzzle.orientation === 'diag' ? 'diagonal' : 'standard'} blueprint with ${currentPuzzle.pieces.length} blocks.`
+          ? `${currentPuzzle.difficulty}-star card hidden.`
+          : `Revealed ${currentPuzzle.difficulty}-star ${currentPuzzle.orientation === 'diag' ? 'diagonal' : 'standard'} card with ${currentPuzzle.pieces.length} blocks.`
       );
     }
   }, [flipped, currentPuzzle, markCurrentRevealed, triggerKeyPulse]);
@@ -221,8 +220,8 @@ export default function App() {
       setLastAction('deal');
       setStatusMessage(
         hideByDefault
-          ? `New ${next.difficulty}-star blueprint ready, hidden.`
-          : `New ${next.difficulty}-star ${next.orientation === 'diag' ? 'diagonal' : 'standard'} blueprint revealed.`
+          ? `New ${next.difficulty}-star card ready, hidden.`
+          : `New ${next.difficulty}-star ${next.orientation === 'diag' ? 'diagonal' : 'standard'} card revealed.`
       );
     });
   }, [createNext, selectedDiffs, hideByDefault, triggerKeyPulse]);
@@ -234,7 +233,7 @@ export default function App() {
       setFlipped(true);
       setLastAction('hide');
       if (currentPuzzle) {
-        setStatusMessage(`${currentPuzzle.difficulty}-star blueprint hidden.`);
+        setStatusMessage(`${currentPuzzle.difficulty}-star card hidden.`);
       }
       return;
     }
@@ -251,8 +250,8 @@ export default function App() {
       if (prevEntry?.puzzle) {
         setStatusMessage(
           prevEntry.revealed
-            ? `Returned to previous ${prevEntry.puzzle.difficulty}-star blueprint.`
-            : `Returned to previous ${prevEntry.puzzle.difficulty}-star blueprint, hidden.`
+            ? `Returned to previous ${prevEntry.puzzle.difficulty}-star card.`
+            : `Returned to previous ${prevEntry.puzzle.difficulty}-star card, hidden.`
         );
       }
     });
@@ -260,13 +259,20 @@ export default function App() {
 
   // Keyboard shortcuts:
   // - Space / ArrowRight: reveal card if hidden, otherwise generate a new blueprint
-  // - ArrowLeft: hide card first if just revealed / hidden-by-default, otherwise previous card
+  // - ArrowLeft / Ctrl+Z (Cmd+Z on macOS): hide card first if just revealed / hidden-by-default, otherwise previous card
   useEffect(() => {
     const onKeyDown = (e) => {
       if (infoOpen) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target;
       if (target && target.closest && target.closest('input, textarea, select')) return;
+
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        handlePrevCard();
+        return;
+      }
+
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (e.code === 'Space' || e.key === 'ArrowRight') {
         // Let focused header/footer buttons handle Space normally
@@ -293,10 +299,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [infoOpen, flipped, handleToggleFlip, handleNewCard, handlePrevCard]);
 
-  const handleSelectMix = () => {
-    setSelectedDiffs(ALL_DIFFS);
-  };
-
   const handleToggleDifficulty = (val) => {
     setSelectedDiffs((prev) => {
       if (prev.includes(val)) {
@@ -313,7 +315,7 @@ export default function App() {
         <div className="brand-lockup">
           <Team3Logo className="header-logo-svg" ariaHidden />
           <h1 className="site-title">
-            <span className="sr-only">TEAM3 </span>Blueprint Generator
+            <span className="sr-only">TEAM3 </span>Card Generator
           </h1>
         </div>
 
@@ -341,19 +343,23 @@ export default function App() {
             type="button"
             className={`util-pill-btn ${hideByDefault ? 'is-on' : ''}`}
             aria-pressed={hideByDefault}
-            aria-label={hideByDefault ? 'Hide new cards by default (on)' : 'Hide new cards by default (off)'}
-            title="Toggle whether newly generated cards start hidden"
+            aria-label={
+              hideByDefault
+                ? 'New cards start hidden (Hide new)'
+                : 'New cards start revealed (Reveal new)'
+            }
+            title="Toggle whether newly generated cards start hidden or revealed"
             onClick={() => setHideByDefault((h) => !h)}
           >
             <EyeIcon hidden={hideByDefault} />
-            <span>Hide new</span>
+            <span>{hideByDefault ? 'Hide new' : 'Reveal new'}</span>
           </button>
 
           <button
             ref={infoBtnRef}
             type="button"
             className="info-btn"
-            aria-label="Info about TEAM3 Blueprint Generator"
+            aria-label="Info about TEAM3 Card Generator"
             aria-expanded={infoOpen}
             aria-controls={infoOpen ? 'info-dialog' : undefined}
             onClick={() => setInfoOpen(true)}
@@ -364,17 +370,10 @@ export default function App() {
         </div>
       </header>
 
-      <nav className="diff-bar" aria-label="Select difficulty levels">
-        <button
-          type="button"
-          className={`diff-pill diff-mix ${isMixActive ? 'active' : ''}`}
-          aria-pressed={isMixActive}
-          onClick={handleSelectMix}
-        >
-          Mix <span className="mix-note">(recommended)</span>
-        </button>
+      <nav className="diff-bar" aria-labelledby="diff-label">
+        <span id="diff-label" className="diff-label">Difficulty:</span>
         <span className="diff-divider" aria-hidden="true" />
-        <div className="diff-stars-group" role="group" aria-label="Star difficulties">
+        <div className="diff-stars-group" role="group" aria-labelledby="diff-label">
           {STAR_OPTIONS.map((opt) => {
             const isActive = selectedDiffs.includes(opt.value);
             return (
@@ -409,7 +408,7 @@ export default function App() {
         {statusMessage}
       </div>
 
-      <section className="action-bar" aria-label="Blueprint controls">
+      <section className="action-bar" aria-label="Card controls">
         <button
           type="button"
           className={`btn-card btn-secondary btn-back ${keyPulse === 'back' ? 'is-key-pulse' : ''}`}
@@ -425,7 +424,7 @@ export default function App() {
           className={`btn-card btn-primary ${keyPulse === 'new' ? 'is-key-pulse' : ''}`}
           onClick={handleNewCard}
         >
-          New Blueprint
+          New Card
         </button>
 
         <button
@@ -478,14 +477,14 @@ export default function App() {
                 <Team3Stars count={1} size={14} className="inline-stars" ariaHidden /> is easy,{' '}
                 <Team3Stars count={2} size={14} className="inline-stars" ariaHidden /> is medium, and{' '}
                 <Team3Stars count={3} size={14} className="inline-stars" ariaHidden /> is hard.
-                You can select any combination or use <strong>Mix</strong> for all three.
+                You can select any combination of the three.
               </p>
             </section>
 
             <section className="info-section" aria-labelledby="info-game-title">
               <h2 id="info-game-title">About The Original Board Game</h2>
               <p>
-                <strong>TEAM3</strong> is a fast-paced party board game, published by Brain Games (designed by Alex Cutler and Matt Fantastic), where teams of three race to build a structure from colorful blocks.
+                <strong>TEAM3</strong> is a fast-paced party board game, published by Brain Games (designed by Alex Cutler and Matt Fantastic, art by Reinis Pētersons), where teams of three race to build a structure from colorful blocks.
               </p>
               <p>
                 The <em>Architect</em> views the blueprint card and gestures silently, the <em>Supervisor</em> relays instructions aloud, and the blindfolded <em>Builder</em> assembles the pieces by touch.

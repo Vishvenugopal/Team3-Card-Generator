@@ -104,7 +104,7 @@ export default function BlueprintCard({ puzzle, flipped, animClass, justFlipped 
       }}
       role="button"
       tabIndex={0}
-      aria-label={flipped ? 'Reveal blueprint card' : 'Hide blueprint card'}
+      aria-label={flipped ? 'Reveal card' : 'Hide card'}
       onKeyDown={(e) => {
         // Space is handled once by the global shortcut (reveal if hidden, new card if revealed)
         if (e.key === 'Enter') {
@@ -126,7 +126,7 @@ export default function BlueprintCard({ puzzle, flipped, animClass, justFlipped 
               viewBox={`0 0 ${svgSize} ${svgSize}`}
               className="blueprint-svg"
               role="img"
-              aria-label={`TEAM3 ${puzzle.difficulty}-star ${orientLabel} blueprint using ${pieceNames}`}
+              aria-label={`TEAM3 ${puzzle.difficulty}-star ${orientLabel} card using ${pieceNames}`}
             >
               {/* Solid crisp blocks separated by razor-thin matte card seam (no grid, no outlines) */}
               {puzzle.pieces.map((piece, idx) => {
