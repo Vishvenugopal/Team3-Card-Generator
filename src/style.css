@@ -44,7 +44,8 @@ body {
 }
 
 /* Consistent high-visibility yellow keyboard focus indicators across every control */
-button:focus-visible {
+button:focus-visible,
+a:focus-visible {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
   box-shadow: inset 0 0 0 5px var(--yellow), inset 0 0 0 6.5px rgba(17, 22, 28, 0.55);
@@ -53,7 +54,8 @@ button:focus-visible {
 }
 
 .btn-primary:focus-visible,
-.util-pill-btn.is-on:focus-visible {
+.util-pill-btn.is-on:focus-visible,
+.github-btn:focus-visible {
   box-shadow: inset 0 0 0 5px var(--yellow);
 }
 
@@ -74,6 +76,14 @@ button:focus-visible {
   outline-offset: 6px;
   border-radius: 30px;
   box-shadow: 0 0 0 10px var(--ink);
+}
+
+.blueprint-card-shell.card-exit-next:focus-visible,
+.blueprint-card-shell.card-exit-prev:focus-visible,
+.blueprint-card-shell.card-enter-next:focus-visible,
+.blueprint-card-shell.card-enter-prev:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 
 .sr-only {
@@ -419,11 +429,12 @@ button:focus-visible {
   --tilt-ry: 0deg;
   --gx: -6%;
   --gy: -8%;
-  --glare-rest: 0.2;
-  --glare-alpha: var(--glare-rest);
+  --front-glare-alpha: 0.45;
+  --back-glare-alpha: 0.2;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   transform: rotateX(var(--tilt-rx)) rotateY(var(--tilt-ry));
   transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
@@ -434,6 +445,7 @@ button:focus-visible {
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
+  -webkit-transform-style: preserve-3d;
   transition: transform 0.34s cubic-bezier(0.22, 1.28, 0.36, 1);
 }
 
@@ -447,7 +459,7 @@ button:focus-visible {
 }
 
 .blueprint-card-shell.card-enter-next {
-  animation: flyInNext 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: flyInNext 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .blueprint-card-shell.card-exit-prev {
@@ -455,7 +467,7 @@ button:focus-visible {
 }
 
 .blueprint-card-shell.card-enter-prev {
-  animation: flyInPrev 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: flyInPrev 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes flyOutNext {
@@ -514,6 +526,7 @@ button:focus-visible {
 .blueprint-card-face {
   position: absolute;
   inset: 0;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border-radius: 26px;
   box-shadow:
@@ -523,35 +536,74 @@ button:focus-visible {
   overflow: hidden;
 }
 
-/* Whisper-subtle satin sheen on hover; more prominent smoothly during flip / deal motion */
+/* Ensure turned-away face is strictly hidden on mobile WebKit/Safari too */
+.blueprint-card-shell.is-flipped .blueprint-card-front {
+  visibility: hidden;
+  transition: visibility 0s linear 0.14s;
+}
+
+.blueprint-card-shell:not(.is-flipped) .blueprint-card-front {
+  visibility: visible;
+  transition: visibility 0s linear 0s;
+}
+
+.blueprint-card-shell:not(.is-flipped) .blueprint-card-back {
+  visibility: hidden;
+  transition: background-color 0.2s ease, visibility 0s linear 0.14s;
+}
+
+.blueprint-card-shell.is-flipped .blueprint-card-back {
+  visibility: visible;
+  transition: background-color 0.2s ease, visibility 0s linear 0s;
+}
+
+/* Whisper-subtle satin sheen on hover; independent ::after catch-light fades to 0 with zero snap */
 .card-glare {
   position: absolute;
   inset: -25%;
   border-radius: inherit;
   pointer-events: none;
-  background: radial-gradient(
-    circle 270px at 50% 50%,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.16) 36%,
-    rgba(255, 255, 255, 0) 72%
-  );
-  opacity: var(--glare-alpha);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
   transform: translate3d(var(--gx), var(--gy), 0);
-  transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform, opacity;
   z-index: 4;
+}
+
+.card-glare::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-glare {
+    transition: opacity 0.38s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+  }
 }
 
 /* Card front always shows a stronger semi-gloss sheen across all platforms */
 .blueprint-card-front .card-glare {
-  --glare-rest: 0.45;
   background: radial-gradient(
     circle 280px at 50% 50%,
     rgba(255, 255, 255, 0.58) 0%,
     rgba(255, 255, 255, 0.22) 38%,
     rgba(255, 255, 255, 0) 74%
   );
-  opacity: max(var(--glare-alpha), var(--glare-rest));
+  opacity: var(--front-glare-alpha);
+}
+
+.blueprint-card-front .card-glare::after {
+  background: radial-gradient(
+    circle 280px at 50% 50%,
+    rgba(255, 255, 255, 0.62) 0%,
+    rgba(255, 255, 255, 0.24) 40%,
+    rgba(255, 255, 255, 0) 76%
+  );
 }
 
 .blueprint-card-back .card-glare {
@@ -561,93 +613,162 @@ button:focus-visible {
     rgba(255, 255, 255, 0.14) 36%,
     rgba(255, 255, 255, 0) 72%
   );
-  transform: translate3d(var(--gx), var(--gy), 0);
+  opacity: var(--back-glare-alpha);
 }
 
-/* Smooth flip catch-light triggers only on actual flips (never fights hover or deal) */
-.blueprint-card-shell.just-flipped.is-flipped .blueprint-card-back .card-glare,
-.blueprint-card-shell.just-flipped:not(.is-flipped) .blueprint-card-front .card-glare {
-  animation: glareFlipFlash 0.48s cubic-bezier(0.25, 0.1, 0.25, 1);
+.blueprint-card-back .card-glare::after {
+  background: radial-gradient(
+    circle 270px at 50% 50%,
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(255, 255, 255, 0.18) 38%,
+    rgba(255, 255, 255, 0) 74%
+  );
 }
 
-@keyframes glareFlipFlash {
+/* Additive flip catch-light always ends at opacity: 0, matching both hover and rest seamlessly */
+.blueprint-card-shell.just-flipped:not(.is-flipped) .blueprint-card-front .card-glare::after {
+  animation: glareFlipFlashFront 0.46s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.blueprint-card-shell.just-flipped.is-flipped .blueprint-card-back .card-glare::after {
+  animation: glareFlipFlashBack 0.46s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+@keyframes glareFlipFlashFront {
   0% {
-    opacity: 0.78;
+    opacity: 0.5;
   }
-  45% {
-    opacity: 0.48;
+  50% {
+    opacity: 0.22;
   }
   100% {
-    opacity: var(--glare-rest);
+    opacity: 0;
   }
 }
 
-.blueprint-card-shell.is-flipped .blueprint-card-front .card-glare {
-  opacity: 0.08;
-  transform: translate3d(18%, 2%, 0);
+@keyframes glareFlipFlashBack {
+  0% {
+    opacity: 0.42;
+  }
+  50% {
+    opacity: 0.18;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 
-.blueprint-card-shell:not(.is-flipped) .blueprint-card-back .card-glare {
-  opacity: 0.08;
-  transform: translate3d(-18%, 2%, 0);
+/* Smooth additive sheen sweep during New / Previous card motion (ends at opacity: 0) */
+.blueprint-card-shell:not(.is-flipped).card-exit-next .blueprint-card-front .card-glare::after,
+.blueprint-card-shell:not(.is-flipped).card-exit-prev .blueprint-card-front .card-glare::after {
+  animation: glareMotionOutFront 0.14s ease-out forwards;
 }
 
-/* Prominent smooth sheen during New / Previous card motion */
-.blueprint-card-shell.card-exit-next .card-glare,
-.blueprint-card-shell.card-exit-prev .card-glare {
-  animation: glareMotionOut 0.14s ease-out forwards;
+.blueprint-card-shell.is-flipped.card-exit-next .blueprint-card-back .card-glare::after,
+.blueprint-card-shell.is-flipped.card-exit-prev .blueprint-card-back .card-glare::after {
+  animation: glareMotionOutBack 0.14s ease-out forwards;
 }
 
-.blueprint-card-shell.card-enter-next .card-glare {
-  animation: glareMotionInNext 0.3s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+.blueprint-card-shell:not(.is-flipped).card-enter-next .blueprint-card-front .card-glare::after {
+  animation: glareMotionInNextFront 0.34s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-.blueprint-card-shell.card-enter-prev .card-glare {
-  animation: glareMotionInPrev 0.3s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+.blueprint-card-shell:not(.is-flipped).card-enter-prev .blueprint-card-front .card-glare::after {
+  animation: glareMotionInPrevFront 0.34s cubic-bezier(0.25, 0.1, 0.25, 1);
 }
 
-@keyframes glareMotionOut {
+.blueprint-card-shell.is-flipped.card-enter-next .blueprint-card-back .card-glare::after {
+  animation: glareMotionInNextBack 0.34s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.blueprint-card-shell.is-flipped.card-enter-prev .blueprint-card-back .card-glare::after {
+  animation: glareMotionInPrevBack 0.34s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+@keyframes glareMotionOutFront {
   from {
-    opacity: var(--glare-rest);
-    transform: translate3d(-6%, -8%, 0);
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0);
   }
   to {
-    opacity: 0.76;
-    transform: translate3d(12%, -2%, 0);
+    opacity: 0.54;
+    transform: translate3d(14%, 6%, 0);
   }
 }
 
-@keyframes glareMotionInNext {
-  0% {
-    opacity: 0.76;
-    transform: translate3d(-20%, -10%, 0);
+@keyframes glareMotionOutBack {
+  from {
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0);
   }
-  50% {
-    opacity: 0.5;
-    transform: translate3d(-11%, -9%, 0);
-  }
-  100% {
-    opacity: var(--glare-rest);
-    transform: translate3d(-6%, -8%, 0);
+  to {
+    opacity: 0.44;
+    transform: translate3d(14%, 6%, 0);
   }
 }
 
-@keyframes glareMotionInPrev {
+@keyframes glareMotionInNextFront {
   0% {
-    opacity: 0.76;
-    transform: translate3d(14%, -10%, 0);
+    opacity: 0.54;
+    transform: translate3d(-12%, -2%, 0);
   }
-  50% {
-    opacity: 0.5;
-    transform: translate3d(2%, -9%, 0);
+  55% {
+    opacity: 0.24;
+    transform: translate3d(-4%, -1%, 0);
   }
   100% {
-    opacity: var(--glare-rest);
-    transform: translate3d(-6%, -8%, 0);
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes glareMotionInPrevFront {
+  0% {
+    opacity: 0.54;
+    transform: translate3d(14%, -2%, 0);
+  }
+  55% {
+    opacity: 0.24;
+    transform: translate3d(4%, -1%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes glareMotionInNextBack {
+  0% {
+    opacity: 0.44;
+    transform: translate3d(-12%, -2%, 0);
+  }
+  55% {
+    opacity: 0.18;
+    transform: translate3d(-4%, -1%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes glareMotionInPrevBack {
+  0% {
+    opacity: 0.44;
+    transform: translate3d(14%, -2%, 0);
+  }
+  55% {
+    opacity: 0.18;
+    transform: translate3d(4%, -1%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0%, 0%, 0);
   }
 }
 
 .blueprint-card-front {
+  transform: rotateY(0deg) translateZ(1px);
   background: var(--card-front);
   display: flex;
   flex-direction: column;
@@ -660,6 +781,8 @@ button:focus-visible {
   z-index: 2;
   color: var(--ink);
   opacity: 0.85;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 .card-stars {
@@ -676,7 +799,7 @@ button:focus-visible {
 
 /* Card Back matching official vibrant Pink/Green TEAM3 decks */
 .blueprint-card-back {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(1px);
   background: var(--card-back);
   display: flex;
   flex-direction: column;
@@ -984,6 +1107,52 @@ button:focus-visible {
   font-size: 0.82rem !important;
   font-weight: 700;
   color: rgba(17, 22, 28, 0.78) !important;
+}
+
+.info-modal-actions {
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+}
+
+.github-btn {
+  font-family: 'Rubik', system-ui, sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--ink);
+  color: var(--white);
+  text-decoration: none;
+  border: none;
+  border-radius: 0;
+  clip-path: polygon(0% 4%, 98% 0%, 100% 94%, 3% 100%);
+  transform: rotate(-0.8deg);
+  filter: var(--ui-shadow);
+  transition: transform 0.1s cubic-bezier(0.22, 1.3, 0.36, 1), background-color 0.12s ease, color 0.12s ease;
+}
+
+.github-btn svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .github-btn:hover {
+    background: var(--yellow);
+    color: var(--ink);
+    transform: rotate(0deg) translateY(-1px);
+  }
+}
+
+.github-btn:active {
+  transform: scale(0.95) rotate(0deg);
 }
 
 @media (max-width: 600px) {

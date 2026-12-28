@@ -32,7 +32,8 @@ export default function BlueprintCard({ puzzle, flipped, animClass, justFlipped 
       tiltRef.current.style.setProperty('--tilt-ry', `${ry.toFixed(2)}deg`);
       tiltRef.current.style.setProperty('--gx', `${gx.toFixed(2)}%`);
       tiltRef.current.style.setProperty('--gy', `${gy.toFixed(2)}%`);
-      tiltRef.current.style.setProperty('--glare-alpha', '0.34');
+      tiltRef.current.style.setProperty('--front-glare-alpha', '0.54');
+      tiltRef.current.style.setProperty('--back-glare-alpha', '0.32');
     });
   };
 
@@ -43,7 +44,8 @@ export default function BlueprintCard({ puzzle, flipped, animClass, justFlipped 
     tiltRef.current.style.setProperty('--tilt-ry', '0deg');
     tiltRef.current.style.setProperty('--gx', '-6%');
     tiltRef.current.style.setProperty('--gy', '-8%');
-    tiltRef.current.style.setProperty('--glare-alpha', '0.2');
+    tiltRef.current.style.setProperty('--front-glare-alpha', '0.45');
+    tiltRef.current.style.setProperty('--back-glare-alpha', '0.2');
   };
 
   // Compute bounding box of the puzzle in world units (table at y = 0)
@@ -90,7 +92,11 @@ export default function BlueprintCard({ puzzle, flipped, animClass, justFlipped 
   return (
     <div
       className={`blueprint-card-shell ${flipped ? 'is-flipped' : ''} ${justFlipped ? 'just-flipped' : ''} ${animClass}`}
-      onClick={onToggleFlip}
+      onClick={(e) => {
+        // Don't leave pointer focus on the card so later Space/Arrow shortcuts don't flash a Tab ring
+        if (e.detail > 0) e.currentTarget.blur();
+        onToggleFlip();
+      }}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onAnimationEnd={(e) => {
@@ -100,8 +106,10 @@ export default function BlueprintCard({ puzzle, flipped, animClass, justFlipped 
       tabIndex={0}
       aria-label={flipped ? 'Reveal blueprint card' : 'Hide blueprint card'}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        // Space is handled once by the global shortcut (reveal if hidden, new card if revealed)
+        if (e.key === 'Enter') {
           e.preventDefault();
+          e.stopPropagation();
           onToggleFlip();
         }
       }}
